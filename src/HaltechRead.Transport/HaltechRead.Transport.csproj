@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\HaltechRead.Protocol\HaltechRead.Protocol.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 10.0.x on net9.0 is the tested combination (the whole suite builds and runs
+         against it); downgrading would be churn without evidence. -->
+    <PackageReference Include="System.IO.Ports" Version="10.0.13" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

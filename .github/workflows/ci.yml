@@ -1,0 +1,17 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      # The settings catalog (re/cache/*.json) ships with the repo — the full
+      # suite runs on CI, cable-free.
+      - run: dotnet test src\HaltechRead.sln

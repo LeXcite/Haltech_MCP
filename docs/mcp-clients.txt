@@ -1,0 +1,75 @@
+Haltech Read - MCP client wiring (how any AI client plugs into the ECU)
+========================================================================
+
+The server is a headless exe: src/HaltechRead.Mcp (build once, see
+docs/protocol/04). It speaks MCP over stdio: the client launches
+HaltechRead.Mcp.exe itself and talks newline-delimited JSON-RPC over its
+stdin/stdout. The server lives with the client session; the USB cable has a
+single owner at a time, so run one server process only. It is not a service:
+nothing runs while no client has it open (OpenCode: one process per open
+directory, killed with the last one), an idle server is one blocked stdin
+read, and the cable handle is auto-released after 60 idle seconds
+(--idle-release) so NSP can take the port; the next read reconnects and the
+snapshot keeps answering from RAM in the meantime.
+
+Cable flags: pass them on the command line (--transport vcp, --serial ...,
+optionally --com COMn to pin the port), or run the exe with the repo root as
+working directory - haltech.config.json discovery walks up from the exe
+directory and AppConfig.FindCatalog finds the catalog.
+
+The COM port need not be pinned: every PC enumerates a different one. With
+--transport vcp and no --com, the first hardware call probes the attached
+COM ports - the first device answering the Haltech identity read is the
+cable - and caches the winner for the process lifetime (--list shows the
+environment; pin with --com COMn / comPort to skip probing).
+
+Client registration (server, cable and client on the same PC)
+-------------------------------------------------------------
+
+OpenCode (V2 - servers live under mcp.servers, type is remote/local):
+    opencode mcp add haltech --global -- "<repo>\...\HaltechRead.Mcp.exe" --transport vcp
+    # manual form:  "mcp": { "servers": { "haltech": { "type": "local",
+    #     "protocol": "legacy",  # the server speaks 2025-03-26; skips the 2026-07-28 probe
+    #     "command": ["D:\\...\\HaltechRead.Mcp.exe", "--transport", "vcp"] } } }
+    # skill (so the model discovers it by itself): copy skills\Haltech_MCP into
+    # <project>\.opencode\skills\ , or add  "skills": ["<repo>\skills"]  to opencode.json
+
+Codex:
+    codex mcp add haltech -- "<repo>\...\HaltechRead.Mcp.exe" --transport vcp
+    # ~/.codex/config.toml, if you need generous deadlines:
+    # [mcp_servers.haltech]
+    # command = "D:\\...\\HaltechRead.Mcp.exe"
+    # args = ["--transport", "vcp"]
+    # tool_timeout_sec = 60
+
+Claude Code:
+    claude mcp add --scope user haltech -- "<repo>\...\HaltechRead.Mcp.exe" --transport vcp
+    # project alternative .mcp.json:
+    # { "mcpServers": { "haltech": { "command": "D:\\...\\HaltechRead.Mcp.exe",
+    #     "args": ["--transport", "vcp"] } } }
+
+First connection: read-only checks
+----------------------------------
+Ask the AI to call exactly: status, then live (or channels), and report
+identity (product / firmware / serial), serverVersion (which build answers)
+and the values - without starting the logger, without touching maps. Only
+then trust deeper reads. The companion skill (skills/Haltech_MCP/SKILL.md,
+install per its table into ~/.config/opencode/skills, ~/.agents/skills or
+~/.claude/skills) carries the full tool map, sentinel and out-of-range
+semantics, logger recipe and guardrails.
+
+Sibling project (not required, future)
+--------------------------------------
+https://github.com/andy83-projects/nsp-mcp-server automates the Haltech NSP
+desktop app itself (UI level: reads AND edits maps/settings inside NSP,
+endpoint http://127.0.0.1:6274/). It is the natural write-path candidate:
+release the cable to NSP, let that server edit maps under human supervision,
+re-read with haltech-read to verify - and it can automate the NSP-vs-ECU
+comparison runbook step T9. Different layer, different validation (Nexus R3
+fw 1.35.x/1.36.x), no license selected yet - ideas borrowed, code not.
+
+Smoke checks (no ECU needed)
+----------------------------
+    HaltechRead.Mcp.exe --list                          # cable / COM ports
+    HaltechRead.Mcp.exe --selftest                      # dispatcher without ECU
+    HaltechRead.Mcp.exe --print-tools                   # the 10 tool schemas

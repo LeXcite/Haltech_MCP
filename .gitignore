@@ -1,0 +1,14 @@
+# Proprietary decompiled Haltech NSP sources (re/nsp-src) - LOCAL ONLY, never
+# publish. The catalog JSON and the nspx helper sources ship; the large
+# intermediate structure.xml under re/cache/xml stays local.
+re/*
+!re/cache/
+re/cache/*
+!re/cache/*.json
+!re/nspx/
+logs/
+bin/
+obj/
+__pycache__/
+*.user
+*.binlog

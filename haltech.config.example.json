@@ -1,0 +1,13 @@
+{
+  // Example haltech.config.json — copy next to the exe (or pass --config <path>).
+  // All values may also be given as CLI flags (see docs/protocol/04-mcp-server.md).
+  "transport": "d2xx",            // d2xx | vcp | replay | simulate (animated fake ECU)
+  "serial": null,                 // FTDI serial from `--list` (e.g. "G001B23A"); null = match the known Haltech cable automatically
+  "comPort": null,                // VCP port, e.g. "COM6"; null = the first hardware call probes the COM ports and finds the Haltech (winner cached per process)
+  "target": 0,                    // frame target byte — hypothesis 0x00 until session S1
+  "catalogPath": "re\\cache\\elite1500_3_13_4.json",
+  "logDirectory": "logs",
+  "replayDirectory": null,        // folder with dump_cmd0/33/34/35/36/37/38.bin for offline work
+  "staleSeconds": 300,
+  "idleReleaseSeconds": 60          // close the cable handle after this many idle seconds so NSP can take the port; 0 = never; the next read reconnects
+}
